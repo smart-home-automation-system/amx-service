@@ -9,7 +9,7 @@
 ---
 ![GitHub top language](https://img.shields.io/github/languages/top/smart-home-automation-system/amx-service?style=plastic)
 ![Java](https://img.shields.io/badge/java-21-yellow?style=plastic)
-![SpringBoot](https://img.shields.io/badge/SpringBoot-4.1.3-blue?style=plastic)
+![SpringBoot](https://img.shields.io/badge/SpringBoot-4.2.0-blue?style=plastic)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=smart-home-automation-system_amx-service&metric=coverage)](https://sonarcloud.io/summary/new_code?id=smart-home-automation-system_amx-service)
 [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=smart-home-automation-system_amx-service&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=smart-home-automation-system_amx-service)
 
@@ -118,6 +118,7 @@ Base path `/home` (`spring.webflux.base-path`); in the cluster the ingress route
 | POST | `/home/amx/eaton/lights/{point}/status` | Ask the Eaton switching or dimming actuator on a data point for its status (HAS-259) |
 | POST | `/home/amx/eaton/lights/{point}/level?value=0..100` | Set the level, in percent, of the Eaton dimmer on a data point |
 | POST | `/home/amx/panel/doorbell` | Wake the entrance panel and show its doorbell page - no sound (HAS-484) |
+| POST | `/home/amx/television/wake` | Wake the LG television at the treadmill: the Television master broadcasts a burst of magic packets (HAS-537, for media-service) - `202` with `sentAt` once the master took it, the failures of an Eaton command |
 
 ### Eaton commands
 
@@ -211,7 +212,7 @@ socket to the panel server is down is lost.
 
 ### The frame server
 
-A TCP server on the AMX master (the NetLinx module `Gateway_SpringBoot_REST_nl3_0_0` on the
+A TCP server on the AMX master (the NetLinx module `Gateway_SpringBoot_REST_nl3_1_0` on the
 Television master, port 20010). Text, one message per line, ended by LF, the same shape in both
 directions: a **frame line** is `<gateway>;<frame>` — `blinds` or `lights`, then the whole serial
 frame from `5A` to `A5`, every byte as two hex digits, comma-separated.

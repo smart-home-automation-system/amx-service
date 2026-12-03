@@ -84,6 +84,17 @@ class FrameServerClientTest {
         assertThat(server.lines()).containsExactly("blinds;" + OPEN);
     }
 
+    //HAS-537: the wake of the television is one line of its own, answered like a frame
+    @Test
+    void should_send_the_wake_of_the_television_as_one_line() {
+        sut.wakeTelevision()
+            .as(StepVerifier::create)
+            .expectComplete()
+            .verify(PATIENCE);
+
+        assertThat(server.lines()).containsExactly("wol");
+    }
+
     @Test
     void should_name_the_lights_gateway_by_its_value() {
         sut.send(EatonGatewayType.LIGHTS, "5A,06,B1,07,0A,01,00,A5")
