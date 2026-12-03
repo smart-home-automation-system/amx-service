@@ -49,9 +49,22 @@ public final class DeviceEventConnection implements AutoCloseable {
     }
 
     /**
+     * The virtual host and the broker user of the device events ({@code device-events.*}).
+     */
+    public record Account(String virtualHost, String username, String password) {
+
+        //the password never goes into a log line
+        @Override
+        public String toString() {
+            return "Account[virtualHost=" + virtualHost + ", username=" + username + "]";
+        }
+    }
+
+    /**
      * @param address                host and port of the broker of {@code spring.rabbitmq.*}, as Boot
      *                               resolved them ({@code RabbitConnectionDetails})
      * @param broker                 connection timeout and heartbeat - those of {@code spring.rabbitmq.*}
+     * @param account                the virtual host and the broker user of the device events
      * @param connectionNameStrategy the strategy naming the first connection of the application; this
      *                               one gets the same name with {@link #CONNECTION_NAME_SUFFIX}
      * @param messageConverter       the converter of the temperature messages, so both write JSON alike
@@ -61,9 +74,7 @@ public final class DeviceEventConnection implements AutoCloseable {
     public static DeviceEventConnection create(
         final RabbitConnectionDetails.Address address,
         final RabbitProperties broker,
-        final String virtualHost,
-        final String username,
-        final String password,
+        final Account account,
         final ConnectionNameStrategy connectionNameStrategy,
         final MessageConverter messageConverter,
         final ApplicationContext applicationContext
@@ -72,9 +83,9 @@ public final class DeviceEventConnection implements AutoCloseable {
             new CachingConnectionFactory(address.host(), address.port());
         //the context the factory takes the closing signal for - see close()
         connectionFactory.setApplicationContext(applicationContext);
-        connectionFactory.setVirtualHost(virtualHost);
-        connectionFactory.setUsername(username);
-        connectionFactory.setPassword(password);
+        connectionFactory.setVirtualHost(account.virtualHost());
+        connectionFactory.setUsername(account.username());
+        connectionFactory.setPassword(account.password());
         connectionFactory.setConnectionNameStrategy(factory -> {
             final String name = connectionNameStrategy.obtainNewConnectionName(factory);
             return name == null ? null : name + CONNECTION_NAME_SUFFIX;

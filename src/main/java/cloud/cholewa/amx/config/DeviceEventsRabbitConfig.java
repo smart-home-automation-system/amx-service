@@ -32,9 +32,7 @@ public class DeviceEventsRabbitConfig {
         return DeviceEventConnection.create(
             connectionDetails.getFirstAddress(),
             rabbitProperties,
-            properties.virtualHost(),
-            properties.username(),
-            properties.password(),
+            new DeviceEventConnection.Account(properties.virtualHost(), properties.username(), properties.password()),
             connectionNameStrategy,
             messageConverter,
             applicationContext
