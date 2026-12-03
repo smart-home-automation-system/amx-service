@@ -6,7 +6,8 @@ import org.springframework.amqp.rabbit.connection.ConnectionNameStrategy;
 import org.springframework.amqp.rabbit.core.RabbitOperations;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.MessageConverter;
-import org.springframework.boot.amqp.autoconfigure.RabbitProperties;
+import org.springframework.boot.rabbitmq.autoconfigure.RabbitConnectionDetails;
+import org.springframework.boot.rabbitmq.autoconfigure.RabbitProperties;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.event.ContextClosedEvent;
 
@@ -48,8 +49,9 @@ public final class DeviceEventConnection implements AutoCloseable {
     }
 
     /**
-     * @param broker                 host, port, connection timeout and heartbeat - those of
-     *                               {@code spring.rabbitmq.*}
+     * @param address                host and port of the broker of {@code spring.rabbitmq.*}, as Boot
+     *                               resolved them ({@code RabbitConnectionDetails})
+     * @param broker                 connection timeout and heartbeat - those of {@code spring.rabbitmq.*}
      * @param connectionNameStrategy the strategy naming the first connection of the application; this
      *                               one gets the same name with {@link #CONNECTION_NAME_SUFFIX}
      * @param messageConverter       the converter of the temperature messages, so both write JSON alike
@@ -57,6 +59,7 @@ public final class DeviceEventConnection implements AutoCloseable {
      *                               a published event carries the trace of its frame
      */
     public static DeviceEventConnection create(
+        final RabbitConnectionDetails.Address address,
         final RabbitProperties broker,
         final String virtualHost,
         final String username,
@@ -66,7 +69,7 @@ public final class DeviceEventConnection implements AutoCloseable {
         final ApplicationContext applicationContext
     ) {
         final CachingConnectionFactory connectionFactory =
-            new CachingConnectionFactory(broker.determineHost(), broker.determinePort());
+            new CachingConnectionFactory(address.host(), address.port());
         //the context the factory takes the closing signal for - see close()
         connectionFactory.setApplicationContext(applicationContext);
         connectionFactory.setVirtualHost(virtualHost);

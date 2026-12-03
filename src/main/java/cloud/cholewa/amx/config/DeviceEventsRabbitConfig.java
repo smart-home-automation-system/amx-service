@@ -4,7 +4,8 @@ import cloud.cholewa.amx.rabbit.DeviceEventConnection;
 import cloud.cholewa.amx.rabbit.DeviceEventPublisher;
 import org.springframework.amqp.rabbit.connection.ConnectionNameStrategy;
 import org.springframework.amqp.support.converter.MessageConverter;
-import org.springframework.boot.amqp.autoconfigure.RabbitProperties;
+import org.springframework.boot.rabbitmq.autoconfigure.RabbitConnectionDetails;
+import org.springframework.boot.rabbitmq.autoconfigure.RabbitProperties;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,17 +17,20 @@ import org.springframework.context.annotation.Configuration;
 public class DeviceEventsRabbitConfig {
 
     //the strategy is the one that names the connection of spring.rabbitmq.*; this one gets the
-    //same name with "/device" added. Closed with the context: Spring finds close() of an
-    //AutoCloseable bean by itself
+    //same name with "/device" added. The host and port as Boot resolved them (RabbitConnectionDetails -
+    //determineHost / determinePort of RabbitProperties are deprecated for removal since Boot 4.2.0).
+    //Closed with the context: Spring finds close() of an AutoCloseable bean by itself
     @Bean
     DeviceEventConnection deviceEventConnection(
         final RabbitProperties rabbitProperties,
+        final RabbitConnectionDetails connectionDetails,
         final DeviceEventsProperties properties,
         final ConnectionNameStrategy connectionNameStrategy,
         final MessageConverter messageConverter,
         final ApplicationContext applicationContext
     ) {
         return DeviceEventConnection.create(
+            connectionDetails.getFirstAddress(),
             rabbitProperties,
             properties.virtualHost(),
             properties.username(),

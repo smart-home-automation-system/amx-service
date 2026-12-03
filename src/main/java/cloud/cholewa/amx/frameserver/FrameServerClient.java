@@ -52,6 +52,7 @@ public class FrameServerClient extends LineServerClient {
     static final int FRAME_BUFFER = 256;
 
     private static final String GATEWAY_SEPARATOR = ";";
+    static final String WAKE_TELEVISION = "wol";
 
     private final Object emitting = new Object();
     private final Sinks.Many<ReceivedFrame> frames = Sinks.many().unicast()
@@ -87,6 +88,15 @@ public class FrameServerClient extends LineServerClient {
      */
     public Mono<Void> send(final EatonGatewayType gateway, final String frame) {
         return sendLine(gateway.getValue() + GATEWAY_SEPARATOR + frame);
+    }
+
+    /**
+     * Asks the master to wake the LG television at the treadmill (HAS-537): the line {@code wol}, on which the program
+     * of Television broadcasts a burst of 10 magic packets 1 s apart in the subnet of the television. Completes when the
+     * server answered {@code OK} - the burst started, which says nothing of the television; fails as {@link #send}.
+     */
+    public Mono<Void> wakeTelevision() {
+        return sendLine(WAKE_TELEVISION);
     }
 
     @Override

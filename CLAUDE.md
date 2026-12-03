@@ -7,7 +7,7 @@ result on RabbitMQ — a room temperature for `heating-service`, what an actuato
 `DeviceEvent` for the services of the devices; commands for Eaton blinds and lights go back
 over the same socket as raw frames. Since HAS-484 a second socket goes to the panel server of
 the Office master, which drives the entrance panel at the door. Reactive (WebFlux), Java 21,
-Spring Boot 4.1.3 (`spring-boot-starter-parent`, HAS-484), Maven.
+Spring Boot 4.2.0 (`spring-boot-starter-parent`, HAS-537), Maven.
 Local port **6001** (management **8001**); in the deployed `home` profile **6200** with Actuator
 on **8200**. Docker image `magikabdul/amx-service`; the pom keeps `0.0.1-SNAPSHOT`, the released
 version comes from the git tag. Not to be confused with `amx` (the NetLinx sources of the
@@ -22,7 +22,7 @@ this repo. When opened as part of the workspace, those rules apply here too.
 
 **The socket is the only way between the AMX and this service** (HAS-286; until 1.4.0 the
 master posted the frames to `POST /home/amx`, which is gone). `FrameServerClient` keeps one
-permanent connection to the frame server of the Television master (`Gateway_SpringBoot_REST_nl3_0_0`,
+permanent connection to the frame server of the Television master (`Gateway_SpringBoot_REST_nl3_1_0` since HAS-537, `nl3_0_0` before,
 HAS-230, port 20010; **the line protocol is pinned in the `CLAUDE.md` of the `amx` repository**,
 section "The line protocol of the socket" — a change there is a change here). Every frame line
 `<blinds|lights>;<hex>` the master sends becomes a `ReceivedFrame` → `EatonFrameReceiver` →
@@ -60,6 +60,14 @@ The entrance panel (HAS-484, epic HAS-479): `POST /home/amx/panel/doorbell` (`Pa
 (below, "The panel server"). And every minute `PanelTemperature` sends it the outside temperature
 read from `weather-service` (HAS-486). A press of its gate button (`gate-open`) is the driveway gate
 opened through `gate-service` and the result told back to the panel (`PanelGateButton`, HAS-487).
+
+The wake of the LG television at the treadmill (HAS-537, for media-service): `POST /home/amx/television/wake`
+(`TelevisionController`) → `TelevisionWakeService` → `FrameServerClient.wakeTelevision()` sends the line `wol` to the
+frame server, and the program of the Television master broadcasts a burst of 10 magic packets 1 s apart in the subnet
+of the television (a packet from the cluster cannot wake it, HAS-532). 202 with `sentAt` once the master answered `OK`
+- the burst started, nothing of the television; the failures are those of an Eaton command (the same socket, the same
+codes). Sent once, never repeated. **It needs `Gateway_SpringBoot_REST_nl3_1_0` on the master** - `nl3_0_0` answers
+the line `ERR unknown gateway`, a 502 `FRAME_REFUSED`.
 
 ## The socket — read before touching `FrameServerClient` or `EatonFrameReceiver`
 
@@ -238,9 +246,11 @@ opened through `gate-service` and the result told back to the panel (`PanelGateB
   `RequiredPropertiesTest` are copies of those of light-service.
 - **Scheduling is off under `test`** (`SchedulingConfig`, `@Profile("!test")`), and the
   scheduler has the pool of 10 of `cholewa-commons` 1.11.0 - pinned by `AmxServiceApplicationTest`.
-- **`cholewa-commons` 1.14.0** (1.11.0 since HAS-309, 1.14.0 since HAS-484 - additive: the household and
-  SMS publishing and `DomainExceptionProcessor`, none of them used here; `smart-home-sdk` 1.25.0, which
-  knows every kind of the registry). 1.11.0 (from 1.9.0) also moved Logbook into the reactive chain (1.10.0):
+- **`cholewa-commons` 2.0.0** (HAS-537, with Boot 4.2.0: `spring-boot-starter-rabbitmq`, the classes of
+  `org.springframework.boot.rabbitmq.autoconfigure`, and the host and port of the two own connections -
+  notifications and device events - from `RabbitConnectionDetails.getFirstAddress()`, `determineHost` /
+  `determinePort` being deprecated for removal; 1.11.0 since HAS-309, 1.14.0 since HAS-484; `smart-home-sdk` 1.29.0,
+  which knows every kind of the registry). 1.11.0 (from 1.9.0) also moved Logbook into the reactive chain (1.10.0):
   the server side by its WebFilter, the calls of the injected `WebClient.Builder` by its filter in
   place of logbook's own Netty customizer, so the lines carry the `traceId`; this service had no
   `LogbookClientHandler` of its own to remove. The actuator stays out of the log (1.10.1).
